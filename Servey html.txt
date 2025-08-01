@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학생 기초 조사</title>
+    <!-- Tailwind CSS를 위한 CDN 링크 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 bg-gray-100 min-h-screen flex items-center justify-center">
+
+    <div class="bg-white rounded-xl shadow-lg p-6 md:p-10 w-full max-w-2xl">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">학생 기초 조사 설문</h1>
+        <p class="text-center text-gray-500 mb-8">학생의 기본적인 정보를 입력해주세요.</p>
+
+        <!-- 제출 상태 메시지를 표시할 영역 -->
+        <div id="statusMessage" class="hidden text-center p-3 mb-4 rounded-lg text-sm font-medium"></div>
+
+        <!-- 설문 조사 폼 -->
+        <form id="surveyForm">
+            <!-- 설문조사 단계를 나타내는 각 섹션 -->
+            <div id="survey-steps">
+                <!-- 1단계: 이름 입력 필드 -->
+                <div class="step space-y-6">
+                    <label for="studentName" class="block text-sm font-medium text-gray-700">이름</label>
+                    <input type="text" id="studentName" name="studentName" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 transition duration-200 ease-in-out hover:border-indigo-400">
+                </div>
+
+                <!-- 2단계: 학번 입력 필드 -->
+                <div class="step hidden space-y-6">
+                    <label for="studentId" class="block text-sm font-medium text-gray-700">학번</label>
+                    <input type="text" id="studentId" name="studentId" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 transition duration-200 ease-in-out hover:border-indigo-400">
+                </div>
+
+                <!-- 3단계: 학과 입력 필드 -->
+                <div class="step hidden space-y-6">
+                    <label for="department" class="block text-sm font-medium text-gray-700">학과</label>
+                    <input type="text" id="department" name="department" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 transition duration-200 ease-in-out hover:border-indigo-400">
+                </div>
+
+                <!-- 4단계: 가장 좋아하는 과목 -->
+                <div class="step hidden space-y-6">
+                    <label for="favoriteSubject" class="block text-sm font-medium text-gray-700">가장 좋아하는 과목은 무엇인가요?</label>
+                    <select id="favoriteSubject" name="favoriteSubject" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 transition duration-200 ease-in-out hover:border-indigo-400">
+                        <option value="">선택해주세요</option>
+                        <option value="국어">국어</option>
+                        <option value="영어">영어</option>
+                        <option value="수학">수학</option>
+                        <option value="과학">과학</option>
+                        <option value="기타">기타</option>
+                    </select>
+                </div>
+
+                <!-- 5단계: 자유 응답 입력 필드 -->
+                <div class="step hidden space-y-6">
+                    <label for="freeResponse" class="block text-sm font-medium text-gray-700">추가로 하고 싶은 말</label>
+                    <textarea id="freeResponse" name="freeResponse" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 transition duration-200 ease-in-out hover:border-indigo-400"></textarea>
+                </div>
+            </div>
+
+            <!-- 네비게이션 및 제출 버튼 -->
+            <div class="flex justify-between mt-8 space-x-4">
+                <button type="button" id="prevBtn" class="px-6 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-200 ease-in-out hidden">
+                    이전
+                </button>
+                <button type="button" id="nextBtn" class="px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-200 ease-in-out">
+                    다음
+                </button>
+                <button type="submit" id="submitBtn" class="px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-200 ease-in-out hidden">
+                    제출
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- JavaScript 로직 -->
+    <script>
+        // Google Apps Script 웹 앱 URL
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxWPCuyxa3Oe-btyc2ok3j8y9AVV0DhYZA3o6oUeeokw-12oB7LceVp_1fbQbaA4N4/exec'; 
+
+        // 설문조사 단계 관련 DOM 요소
+        const form = document.getElementById('surveyForm');
+        const steps = document.querySelectorAll('.step');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // 현재 단계 추적
+        let currentStep = 0;
+
+        // 버튼 상태 및 단계 표시 업데이트 함수
+        function updateUI() {
+            // 모든 단계 숨기기
+            steps.forEach((step, index) => {
+                step.classList.add('hidden');
+            });
+            // 현재 단계만 표시
+            steps[currentStep].classList.remove('hidden');
+
+            // 버튼 표시/숨기기 로직
+            prevBtn.classList.toggle('hidden', currentStep === 0);
+            nextBtn.classList.toggle('hidden', currentStep === steps.length - 1);
+            submitBtn.classList.toggle('hidden', currentStep !== steps.length - 1);
+        }
+
+        // '이전' 버튼 클릭 이벤트
+        prevBtn.addEventListener('click', () => {
+            if (currentStep > 0) {
+                currentStep--;
+                updateUI();
+            }
+        });
+
+        // '다음' 버튼 클릭 이벤트
+        nextBtn.addEventListener('click', () => {
+            // 현재 단계의 입력값이 유효한지 확인
+            const currentStepInputs = steps[currentStep].querySelectorAll('[required]');
+            let isValid = true;
+            currentStepInputs.forEach(input => {
+                if (!input.checkValidity()) {
+                    isValid = false;
+                }
+            });
+
+            if (isValid && currentStep < steps.length - 1) {
+                currentStep++;
+                updateUI();
+            } else if (!isValid) {
+                // 유효성 검사 실패 시 경고
+                statusMessage.textContent = '모든 필수 항목을 입력해주세요.';
+                statusMessage.className = 'bg-yellow-100 text-yellow-700 block text-center p-3 mb-4 rounded-lg text-sm font-medium';
+                statusMessage.classList.remove('hidden');
+            }
+        });
+
+        // 폼 제출 이벤트 (마지막 단계에서만 실행)
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = '제출 중...';
+
+            const formData = new FormData(form);
+            const queryString = new URLSearchParams(formData).toString();
+            const fullUrl = `${WEB_APP_URL}?${queryString}`;
+
+            try {
+                const response = await fetch(fullUrl, {
+                    method: 'GET',
+                    mode: 'no-cors'
+                });
+
+                statusMessage.textContent = '설문조사가 성공적으로 제출되었습니다!';
+                statusMessage.className = 'bg-green-100 text-green-700 block text-center p-3 mb-4 rounded-lg text-sm font-medium';
+                
+                // 제출 후 첫 단계로 돌아가고 폼 초기화
+                form.reset(); 
+                currentStep = 0;
+                updateUI();
+            } catch (error) {
+                console.error('Error:', error);
+                statusMessage.textContent = '제출 중 오류가 발생했습니다. 다시 시도해주세요.';
+                statusMessage.className = 'bg-red-100 text-red-700 block text-center p-3 mb-4 rounded-lg text-sm font-medium';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '제출';
+                statusMessage.classList.remove('hidden');
+            }
+        });
+
+        // 페이지 로드 시 초기 UI 설정
+        window.addEventListener('load', updateUI);
+    </script>
+</body>
+</html>
